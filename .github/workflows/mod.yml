@@ -9,8 +9,14 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
-      - run: bash ./gradlew build
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '9.9.4'
+      - run: |
+          unzip -o nopause-mod-1.21.5-v1.2.zip
+          cd nopause
+          gradle build
       - uses: actions/upload-artifact@v7
         with:
           name: nopause-jar
-          path: build/libs/
+          path: nopause/build/libs/
