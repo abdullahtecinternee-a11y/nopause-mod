@@ -31,7 +31,7 @@ jobs:
           plugins {
               id 'net.fabricmc.fabric-loom-remap' version '1.20-SNAPSHOT'
           }
-          version = '1.3.0'
+          version = '1.3.1'
           group = 'com.example'
           dependencies {
               minecraft 'com.mojang:minecraft:1.21.5'
@@ -47,7 +47,7 @@ jobs:
           {
             "schemaVersion": 1,
             "id": "nopause",
-            "version": "1.3.0",
+            "version": "1.3.1",
             "name": "No Pause On Alt-Tab",
             "environment": "client",
             "entrypoints": { "client": ["com.example.nopause.NoPauseClient"] },
@@ -68,11 +68,14 @@ jobs:
           cat > $J/NoPauseClient.java <<'EOF'
           package com.example.nopause;
           import com.mojang.blaze3d.platform.InputConstants;
+          import com.sun.jna.Pointer;
           import com.sun.jna.platform.win32.User32;
+          import com.sun.jna.platform.win32.WinDef.HWND;
           import net.fabricmc.api.ClientModInitializer;
           import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
           import net.minecraft.client.KeyMapping;
           import org.lwjgl.glfw.GLFW;
+          import org.lwjgl.glfw.GLFWNativeWin32;
           public class NoPauseClient implements ClientModInitializer {
               public static final KeyMapping KEY = new KeyMapping(
                       "key.nopause.anywhere", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F8, "key.categories.misc");
@@ -80,15 +83,21 @@ jobs:
               public void onInitializeClient() {
                   KeyBindingHelper.registerKeyBinding(KEY);
               }
-              // Is the chosen key held down anywhere in Windows?
               public static boolean isKeyHeld() {
                   int k = KeyBindingHelper.getBoundKeyOf(KEY).getValue();
                   int vk = 0;
-                  if ((k >= 48 && k <= 57) || (k >= 65 && k <= 90)) vk = k;       // 0-9, A-Z
-                  else if (k >= 290 && k <= 301) vk = 0x70 + (k - 290);          // F1-F12
-                  else if (k >= 320 && k <= 329) vk = 0x60 + (k - 320);          // numpad 0-9
-                  else if (k == 332) vk = 0x6A;                                  // numpad *
+                  if ((k >= 48 && k <= 57) || (k >= 65 && k <= 90)) vk = k;
+                  else if (k >= 290 && k <= 301) vk = 0x70 + (k - 290);
+                  else if (k >= 320 && k <= 329) vk = 0x60 + (k - 320);
+                  else if (k == 332) vk = 0x6A;
                   return vk != 0 && (User32.INSTANCE.GetAsyncKeyState(vk) & 0x8000) != 0;
+              }
+              // Put the game window behind other windows without minimizing it
+              public static void sendToBack(long window) {
+                  HWND game = new HWND(new Pointer(GLFWNativeWin32.glfwGetWin32Window(window)));
+                  HWND bottom = new HWND(Pointer.createConstant(1));
+                  // keep size and position, don't take focus
+                  User32.INSTANCE.SetWindowPos(game, bottom, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
               }
           }
           EOF
@@ -117,6 +126,9 @@ jobs:
                   boolean active = client.isWindowActive();
                   if (active && !nopause$wasActive && client.screen == null) {
                       client.mouseHandler.grabMouse();
+                  }
+                  if (!active && nopause$wasActive) {
+                      NoPauseClient.sendToBack(client.getWindow().getWindow());
                   }
                   nopause$wasActive = active;
                   boolean held = NoPauseClient.isKeyHeld();
