@@ -31,7 +31,7 @@ jobs:
           plugins {
               id 'net.fabricmc.fabric-loom-remap' version '1.20-SNAPSHOT'
           }
-          version = '1.2.1'
+          version = '1.2.2'
           group = 'com.example'
           dependencies {
               minecraft 'com.mojang:minecraft:1.21.5'
@@ -47,7 +47,7 @@ jobs:
           {
             "schemaVersion": 1,
             "id": "nopause",
-            "version": "1.2.1",
+            "version": "1.2.2",
             "name": "No Pause On Alt-Tab",
             "environment": "client",
             "entrypoints": { "client": ["com.example.nopause.NoPauseClient"] },
@@ -64,7 +64,7 @@ jobs:
             "injectors": { "defaultRequire": 1 }
           }
           EOF
-          echo '{ "key.nopause.click": "Right click on other account" }' > $R/assets/nopause/lang/en_us.json
+          echo '{ "key.nopause.click": "Right click on other account", "key.nopause.test": "Test right click (this window)" }' > $R/assets/nopause/lang/en_us.json
           cat > $J/NoPauseClient.java <<'EOF'
           package com.example.nopause;
           import com.mojang.blaze3d.platform.InputConstants;
@@ -75,9 +75,12 @@ jobs:
           public class NoPauseClient implements ClientModInitializer {
               public static final KeyMapping CLICK_KEY = new KeyMapping(
                       "key.nopause.click", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_KP_MULTIPLY, "key.categories.misc");
+              public static final KeyMapping TEST_KEY = new KeyMapping(
+                      "key.nopause.test", InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_R, "key.categories.misc");
               @Override
               public void onInitializeClient() {
                   KeyBindingHelper.registerKeyBinding(CLICK_KEY);
+                  KeyBindingHelper.registerKeyBinding(TEST_KEY);
               }
           }
           EOF
@@ -109,6 +112,9 @@ jobs:
                       client.mouseHandler.grabMouse();
                   }
                   nopause$wasActive = active;
+                  while (NoPauseClient.TEST_KEY.consumeClick()) {
+                      if (client.player != null && client.screen == null) startUseItem();
+                  }
                   while (NoPauseClient.CLICK_KEY.consumeClick()) {
                       if (client.screen == null) nopause$remote.send();
                   }
