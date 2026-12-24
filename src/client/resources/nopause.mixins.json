@@ -1,0 +1,7 @@
+{
+	"required": true,
+	"package": "com.example.nopause",
+	"compatibilityLevel": "JAVA_21",
+	"client": ["NoPauseMixin"],
+	"injectors": { "defaultRequire": 1 }
+}

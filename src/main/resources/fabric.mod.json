@@ -1,0 +1,12 @@
+{
+	"schemaVersion": 1,
+	"id": "nopause",
+	"version": "${version}",
+	"name": "No Pause On Alt-Tab",
+	"description": "No Game Menu when you switch windows.",
+	"license": "CC0-1.0",
+	"environment": "client",
+	"entrypoints": { "client": ["com.example.nopause.NoPauseClient"] },
+	"mixins": ["nopause.mixins.json"],
+	"depends": { "fabricloader": ">=0.16.10", "minecraft": "1.21.5", "java": ">=21", "fabric-api": "*" }
+}
